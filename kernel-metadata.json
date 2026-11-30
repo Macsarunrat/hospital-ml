@@ -1,6 +1,6 @@
 {
-  "id": "macsarun/hospital-ml-training",
-  "title": "Hospital ML Training",
+  "id": "macsarun/hospital-ml-v2",
+  "title": "Hospital ML v2",
   "code_file": "runner.py",
   "language": "python",
   "kernel_type": "script",
