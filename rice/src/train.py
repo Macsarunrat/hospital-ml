@@ -114,8 +114,9 @@ def main():
         # ========================================================
         # โหมด K-Fold Cross-Validation
         # ========================================================
-        fold_datasets, test_ds, test_labels, test_paths = create_kfold_datasets(
-            batch_size=global_batch_size
+        fold_datasets, test_ds, test_labels, test_paths, test_initials = create_kfold_datasets(
+            batch_size=global_batch_size,
+            return_initial=True,
         )
 
         trained_models = []
@@ -143,13 +144,18 @@ def main():
 
             # ประเมินผลเฉพาะ Fold บนชุด Validation ของ Fold นั้นๆ
             val_preds = model.predict(fold_info["val_ds"]).flatten()
-            val_metrics = calculate_metrics(fold_info["val_labels"], val_preds)
+            val_metrics = calculate_metrics(
+                fold_info["val_labels"],
+                val_preds,
+                initial_labels=fold_info.get("val_initial_labels"),
+            )
             val_metrics["fold"] = fold_idx
             fold_metrics_list.append(val_metrics)
 
             print(
                 f"[Fold {fold_idx} Val Score] MAE: {val_metrics['mae']:.2f}g | "
                 f"RMSE: {val_metrics['rmse']:.2f} | R²: {val_metrics['r2']:.4f} | "
+                f"WAPE: {val_metrics['wape']:.2f}% | Intake MAE: {val_metrics.get('intake_mae_pct', 0.0):.2f}% | "
                 f"Acc ±5g: {val_metrics['acc_within_5g']:.1f}%"
             )
 
@@ -164,15 +170,24 @@ def main():
             test_dataset=test_ds,
             test_labels=test_labels,
             test_paths=test_paths,
+            initial_labels=test_initials,
         )
 
         # บันทึกผลรวมขึ้น WandB
         logger.log_metrics({
             "mean_val_mae": summary_stats["mean"]["mae"],
             "std_val_mae": summary_stats["std"]["mae"],
+            "mean_val_wape": summary_stats["mean"].get("wape", 0.0),
+            "mean_val_intake_mae_pct": summary_stats["mean"].get("intake_mae_pct", 0.0),
             "ensemble_test_mae": ensemble_metrics["mae"],
             "ensemble_test_rmse": ensemble_metrics["rmse"],
             "ensemble_test_r2": ensemble_metrics["r2"],
+            "ensemble_test_mape": ensemble_metrics["mape"],
+            "ensemble_test_wape": ensemble_metrics["wape"],
+            "ensemble_intake_mae_pct": ensemble_metrics.get("intake_mae_pct", 0.0),
+            "ensemble_intake_bias_pct": ensemble_metrics.get("intake_bias_pct", 0.0),
+            "ensemble_intake_acc_10pct": ensemble_metrics.get("intake_acc_within_10pct", 0.0),
+            "ensemble_intake_acc_15pct": ensemble_metrics.get("intake_acc_within_15pct", 0.0),
         })
         logger.log_image("ensemble_scatter", RiceConfig.ENSEMBLE_SCATTER_PATH)
         logger.log_image("ensemble_error_dist", RiceConfig.ENSEMBLE_ERROR_DIST_PATH)
@@ -191,8 +206,16 @@ def main():
                 "ensemble_mae": round(float(ensemble_metrics["mae"]), 2),
                 "ensemble_rmse": round(float(ensemble_metrics["rmse"]), 2),
                 "ensemble_r2": round(float(ensemble_metrics["r2"]), 4),
+                "ensemble_mape": round(float(ensemble_metrics["mape"]), 2),
+                "ensemble_wape": round(float(ensemble_metrics["wape"]), 2),
                 "ensemble_acc_5g": round(float(ensemble_metrics["acc_within_5g"]), 1),
                 "ensemble_acc_10g": round(float(ensemble_metrics["acc_within_10g"]), 1),
+                "ensemble_acc_10pct": round(float(ensemble_metrics["acc_within_10pct"]), 1),
+                "ensemble_acc_15pct": round(float(ensemble_metrics["acc_within_15pct"]), 1),
+                "ensemble_intake_mae_pct": round(float(ensemble_metrics.get("intake_mae_pct", 0.0)), 2),
+                "ensemble_intake_bias_pct": round(float(ensemble_metrics.get("intake_bias_pct", 0.0)), 2),
+                "ensemble_intake_acc_10pct": round(float(ensemble_metrics.get("intake_acc_within_10pct", 0.0)), 1),
+                "ensemble_intake_acc_15pct": round(float(ensemble_metrics.get("intake_acc_within_15pct", 0.0)), 1),
             }
         )
 
@@ -200,8 +223,9 @@ def main():
         # ========================================================
         # โหมด Single Split ปกติ
         # ========================================================
-        train_ds, val_ds, test_ds, test_labels, test_paths = create_datasets(
-            batch_size=global_batch_size
+        train_ds, val_ds, test_ds, test_labels, test_paths, test_initials = create_datasets(
+            batch_size=global_batch_size,
+            return_initial=True,
         )
 
         model, history1, history2 = train_single_fold(
@@ -224,6 +248,7 @@ def main():
             test_paths=test_paths,
             history1=history1,
             history2=history2,
+            initial_labels=test_initials,
         )
 
         logger.log_metrics(eval_metrics)
@@ -237,9 +262,20 @@ def main():
                 "global_batch_size": global_batch_size,
                 "hardware_devices": [gpu.name for gpu in gpus] if gpus else ["CPU"],
                 "test_sample_count": len(test_labels) if test_labels is not None else "N/A",
+                "wandb_url": getattr(logger, "run_url", "N/A"),
                 "ensemble_mae": round(float(eval_metrics["mae"]), 2),
                 "ensemble_rmse": round(float(eval_metrics["rmse"]), 2),
                 "ensemble_r2": round(float(eval_metrics["r2"]), 4),
+                "ensemble_mape": round(float(eval_metrics["mape"]), 2),
+                "ensemble_wape": round(float(eval_metrics["wape"]), 2),
+                "ensemble_acc_5g": round(float(eval_metrics["acc_within_5g"]), 1),
+                "ensemble_acc_10g": round(float(eval_metrics["acc_within_10g"]), 1),
+                "ensemble_acc_10pct": round(float(eval_metrics["acc_within_10pct"]), 1),
+                "ensemble_acc_15pct": round(float(eval_metrics["acc_within_15pct"]), 1),
+                "ensemble_intake_mae_pct": round(float(eval_metrics.get("intake_mae_pct", 0.0)), 2),
+                "ensemble_intake_bias_pct": round(float(eval_metrics.get("intake_bias_pct", 0.0)), 2),
+                "ensemble_intake_acc_10pct": round(float(eval_metrics.get("intake_acc_within_10pct", 0.0)), 1),
+                "ensemble_intake_acc_15pct": round(float(eval_metrics.get("intake_acc_within_15pct", 0.0)), 1),
             }
         )
 

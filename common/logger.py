@@ -35,13 +35,14 @@ class WandbLogger:
         if key:
             try:
                 wandb.login(key=key)
-                wandb.init(
+                run = wandb.init(
                     project=project_name,
                     name=task_name,
                     config=config or {},
                     reinit=True,
                 )
                 self.is_active = True
+                self.run_url = getattr(run, "url", "N/A") or "N/A"
                 print(f"[WandbLogger] เชื่อมต่อ WandB สำเร็จ! ติดตามผลได้ที่ Project: '{project_name}' Task: '{task_name}'")
             except Exception as e:
                 print(f"[WandbLogger] เชื่อมต่อกับ WandB ไม่สำเร็จ: {e}")

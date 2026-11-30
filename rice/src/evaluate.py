@@ -9,7 +9,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from rice.src.config import RiceConfig
-from rice.src.metrics import calculate_metrics
+from rice.src.metrics import calculate_metrics, compute_intake_arrays
 
 
 def plot_loss_curve(history1=None, history2=None, save_path=None):
@@ -196,22 +196,62 @@ def plot_worst_predictions(test_paths, actual_labels, predictions, save_path=Non
     print(f"[Evaluate] บันทึกภาพเคสที่ทายพลาดมากที่สุด {len(worst_indices)} รูป ไปที่: {save_path}")
 
 
-def save_prediction_table(actual_labels, predictions, save_path=None):
-    """บันทึกตารางผลการทายรายภาพเป็น CSV"""
+def save_prediction_table(actual_labels, predictions, initial_labels=None, save_path=None):
+    """บันทึกตารางผลการทายรายภาพเป็น CSV (รวม Error % และ Clinical Intake %)"""
     save_path = save_path or RiceConfig.EVAL_CSV_PATH
-    actual = np.array(actual_labels)
-    pred = np.array(predictions)
+    actual = np.asarray(actual_labels, dtype=float).flatten()
+    pred = np.asarray(predictions, dtype=float).flatten()
+    abs_err = np.abs(pred - actual)
+    err_pct = np.where(actual > 0, np.round(abs_err / np.where(actual > 0, actual, 1.0) * 100.0, 2), np.nan)
 
-    result_df = pd.DataFrame({
-        "Actual_Weight_g": actual,
+    data = {
+        "Actual_Weight_g": np.round(actual, 2),
         "Predicted_Weight_g": np.round(pred, 2),
-        "Error_g": np.round(np.abs(pred - actual), 2),
-    })
+        "Error_g": np.round(abs_err, 2),
+        "Error_Pct": err_pct,
+    }
+
+    if initial_labels is not None:
+        initial = np.asarray(initial_labels, dtype=float).flatten()
+        intake = compute_intake_arrays(actual, pred, initial)
+        data["Initial_Weight_g"] = np.round(initial, 2)
+        data["Actual_Intake_Pct"] = np.round(intake["actual_intake_pct"], 2)
+        data["Pred_Intake_Pct"] = np.round(intake["pred_intake_pct"], 2)
+        data["Intake_Error_Pct"] = np.round(intake["intake_error_pct"], 2)
+
+    result_df = pd.DataFrame(data)
     result_df.to_csv(save_path, index=False)
     print(f"[Evaluate] บันทึกตารางผลลัพธ์ CSV ไปที่: {save_path}")
 
 
-def evaluate_model(model, test_dataset, test_labels, test_paths=None, history1=None, history2=None):
+def print_metrics_summary(metrics, title="ผลการประเมินความแม่นยำ:"):
+    """แสดงผลตัวชี้วัดทั้งหมด (ทั้งหน่วยกรัม, % Weight Error และ Clinical Intake %)"""
+    print(title)
+    print(f"  - MAE  (คลาดเคลื่อนเฉลี่ย)  : {metrics['mae']:.2f} กรัม")
+    print(f"  - RMSE (ความแม่นยำรวม)    : {metrics['rmse']:.2f} กรัม")
+    print(f"  - R²   (ความสัมพันธ์)      : {metrics['r2']:.4f}")
+    print(f"  - MAPE (คลาดเคลื่อนเฉลี่ย) : {metrics['mape']:.2f} %")
+    print(f"  - WAPE (คลาดเคลื่อนรวม)    : {metrics['wape']:.2f} %")
+    print(f"  - แม่นยำในกรอบ ±5g       : {metrics['acc_within_5g']:.1f} %")
+    print(f"  - แม่นยำในกรอบ ±10g      : {metrics['acc_within_10g']:.1f} %")
+    print(f"  - แม่นยำในกรอบ ±10%      : {metrics['acc_within_10pct']:.1f} %")
+    print(f"  - แม่นยำในกรอบ ±15%      : {metrics['acc_within_15pct']:.1f} %")
+    if "intake_mae_pct" in metrics:
+        print(f"  - Intake MAE (%)         : {metrics['intake_mae_pct']:.2f} %")
+        print(f"  - Intake Bias (%)        : {metrics['intake_bias_pct']:+.2f} %")
+        print(f"  - Intake Acc ±10%        : {metrics['intake_acc_within_10pct']:.1f} %")
+        print(f"  - Intake Acc ±15%        : {metrics['intake_acc_within_15pct']:.1f} %")
+
+
+def evaluate_model(
+    model,
+    test_dataset,
+    test_labels,
+    test_paths=None,
+    history1=None,
+    history2=None,
+    initial_labels=None,
+):
     """รันการวัดผลโมเดล คำนวณสถิติ บันทึกกราฟ ตาราง และภาพเคสผิดพลาด"""
     print("\n" + "=" * 50)
     print("เริ่มการ Evaluate บน Test Dataset")
@@ -221,13 +261,8 @@ def evaluate_model(model, test_dataset, test_labels, test_paths=None, history1=N
     actual = np.array(test_labels)
 
     # 1. คำนวณ Metrics
-    metrics = calculate_metrics(actual, predictions)
-    print("ผลการประเมินความแม่นยำ:")
-    print(f"  - MAE  (คลาดเคลื่อนเฉลี่ย) : {metrics['mae']:.2f} กรัม")
-    print(f"  - RMSE (ความแม่นยำรวม)   : {metrics['rmse']:.2f}")
-    print(f"  - R²   (ความสัมพันธ์)     : {metrics['r2']:.4f}")
-    print(f"  - แม่นยำในกรอบ ±5g      : {metrics['acc_within_5g']:.1f} %")
-    print(f"  - แม่นยำในกรอบ ±10g     : {metrics['acc_within_10g']:.1f} %")
+    metrics = calculate_metrics(actual, predictions, initial_labels=initial_labels)
+    print_metrics_summary(metrics)
 
     # 2. บันทึกรูปกราฟและตารางทั้งหมด
     try:
@@ -238,8 +273,8 @@ def evaluate_model(model, test_dataset, test_labels, test_paths=None, history1=N
         if test_paths is not None and len(test_paths) > 0:
             plot_worst_predictions(test_paths, actual, predictions, top_k=12)
             plot_visual_gallery(test_paths, actual, predictions, n_samples=16)
-        save_prediction_table(actual, predictions)
-        stratified_df = calculate_stratified_errors(actual, predictions)
+        save_prediction_table(actual, predictions, initial_labels=initial_labels)
+        stratified_df = calculate_stratified_errors(actual, predictions, initial_labels=initial_labels)
         plot_stratified_bars(stratified_df)
     except Exception as e:
         print(f"[Evaluate] คำเตือน: เกิดข้อผิดพลาดในการบันทึกภาพบางส่วน: {e}")
@@ -247,11 +282,19 @@ def evaluate_model(model, test_dataset, test_labels, test_paths=None, history1=N
     return metrics
 
 
-def calculate_stratified_errors(actual_labels, predictions, bins=None, labels=None, save_path=None):
+def calculate_stratified_errors(
+    actual_labels,
+    predictions,
+    initial_labels=None,
+    bins=None,
+    labels=None,
+    save_path=None,
+):
     """วิเคราะห์ความแม่นยำตามช่วงน้ำหนัก (Stratified Error by Weight Bin)"""
     save_path = save_path or RiceConfig.STRATIFIED_CSV_PATH
-    actual = np.array(actual_labels)
-    pred = np.array(predictions)
+    actual = np.asarray(actual_labels, dtype=float).flatten()
+    pred = np.asarray(predictions, dtype=float).flatten()
+    initial = np.asarray(initial_labels, dtype=float).flatten() if initial_labels is not None else None
     errors = np.abs(pred - actual)
 
     if bins is None:
@@ -262,46 +305,75 @@ def calculate_stratified_errors(actual_labels, predictions, bins=None, labels=No
     bin_assignments = pd.cut(actual, bins=bins, labels=labels, right=True, include_lowest=True)
 
     records = []
-    print("\n" + "-" * 75)
-    print(f"{'Weight Bin':<26}{'Samples':<10}{'MAE (g)':<12}{'RMSE (g)':<12}{'Acc ±5g (%)':<15}")
-    print("-" * 75)
+    print("\n" + "-" * 90)
+    print(f"{'Weight Bin':<26}{'Samples':<9}{'MAE (g)':<10}{'WAPE (%)':<11}{'Acc ±5g (%)':<13}{'Intake MAE%':<12}")
+    print("-" * 90)
 
     for lab in labels:
         mask = bin_assignments == lab
-        count = np.sum(mask)
+        count = int(np.sum(mask))
         if count > 0:
             act_sub = actual[mask]
             pred_sub = pred[mask]
             err_sub = errors[mask]
 
-            mae = np.mean(err_sub)
-            rmse = np.sqrt(np.mean((pred_sub - act_sub) ** 2))
-            acc_5g = np.mean(err_sub <= 5.0) * 100
-            acc_10g = np.mean(err_sub <= 10.0) * 100
-            mape = np.mean(err_sub / np.maximum(act_sub, 1.0)) * 100
+            mae = float(np.mean(err_sub))
+            rmse = float(np.sqrt(np.mean((pred_sub - act_sub) ** 2)))
+            acc_5g = float(np.mean(err_sub <= 5.0) * 100.0)
+            acc_10g = float(np.mean(err_sub <= 10.0) * 100.0)
+            non_zero = act_sub > 0
+            mape = float(np.mean(err_sub[non_zero] / act_sub[non_zero]) * 100.0) if np.any(non_zero) else 0.0
+            sum_act = float(np.sum(act_sub))
+            wape = float(np.sum(err_sub) / sum_act * 100.0) if sum_act > 0 else 0.0
 
-            records.append({
+            rec = {
                 "weight_bin": lab,
-                "sample_count": int(count),
-                "mae": round(float(mae), 2),
-                "rmse": round(float(rmse), 2),
-                "mape": round(float(mape), 2),
-                "acc_within_5g": round(float(acc_5g), 2),
-                "acc_within_10g": round(float(acc_10g), 2),
-            })
-            print(f"{lab:<26}{count:<10}{mae:<12.2f}{rmse:<12.2f}{acc_5g:<15.1f}")
+                "sample_count": count,
+                "mae": round(mae, 2),
+                "rmse": round(rmse, 2),
+                "mape": round(mape, 2),
+                "wape": round(wape, 2),
+                "acc_within_5g": round(acc_5g, 2),
+                "acc_within_10g": round(acc_10g, 2),
+            }
+
+            if initial is not None:
+                init_sub = initial[mask]
+                intake = compute_intake_arrays(act_sub, pred_sub, init_sub)
+                valid = intake["valid_mask"]
+                if np.any(valid):
+                    in_err = intake["intake_error_pct"][valid]
+                    rec["intake_mae_pct"] = round(float(np.mean(in_err)), 2)
+                    rec["intake_acc_within_10pct"] = round(float(np.mean(in_err <= 10.0) * 100.0), 2)
+                    rec["intake_acc_within_15pct"] = round(float(np.mean(in_err <= 15.0) * 100.0), 2)
+                else:
+                    rec["intake_mae_pct"] = 0.0
+                    rec["intake_acc_within_10pct"] = 0.0
+                    rec["intake_acc_within_15pct"] = 0.0
+                in_mae_str = f"{rec['intake_mae_pct']:<12.2f}"
+            else:
+                in_mae_str = f"{'-':<12}"
+
+            records.append(rec)
+            print(f"{lab:<26}{count:<9}{mae:<10.2f}{wape:<11.2f}{acc_5g:<13.1f}{in_mae_str}")
         else:
-            records.append({
+            rec = {
                 "weight_bin": lab,
                 "sample_count": 0,
                 "mae": 0.0,
                 "rmse": 0.0,
                 "mape": 0.0,
+                "wape": 0.0,
                 "acc_within_5g": 0.0,
                 "acc_within_10g": 0.0,
-            })
+            }
+            if initial is not None:
+                rec["intake_mae_pct"] = 0.0
+                rec["intake_acc_within_10pct"] = 0.0
+                rec["intake_acc_within_15pct"] = 0.0
+            records.append(rec)
 
-    print("-" * 75)
+    print("-" * 90)
     df_stratified = pd.DataFrame(records)
     df_stratified.to_csv(save_path, index=False)
     print(f"[Evaluate] บันทึกตาราง Stratified Error ไปที่: {save_path}")
@@ -409,56 +481,90 @@ def plot_visual_gallery(test_paths, actual_labels, predictions, save_path=None, 
 
 def evaluate_kfold_summary(fold_metrics_list):
     """คำนวณ Mean และ Std ของแต่ละ Metric จากทุก Fold และบันทึกเป็นตาราง CSV และ JSON"""
-    print("\n" + "=" * 60)
+    print("\n" + "=" * 95)
     print("สรุปผลการประเมิน K-Fold Cross-Validation (Mean ± Std)")
-    print("=" * 60)
+    print("=" * 95)
 
     # แปลง List of dicts เป็น DataFrame
     df = pd.DataFrame(fold_metrics_list)
-    metric_cols = ["mae", "rmse", "r2", "acc_within_5g", "acc_within_10g"]
+    base_cols = [
+        "mae",
+        "rmse",
+        "r2",
+        "mape",
+        "wape",
+        "acc_within_5g",
+        "acc_within_10g",
+        "acc_within_10pct",
+        "acc_within_15pct",
+    ]
+    intake_cols = [
+        "intake_mae_pct",
+        "intake_bias_pct",
+        "intake_acc_within_10pct",
+        "intake_acc_within_15pct",
+    ]
+    metric_cols = [c for c in base_cols + intake_cols if c in df.columns]
 
-    summary_data = []
     summary_json = {
         "folds": fold_metrics_list,
         "mean": {},
         "std": {},
     }
 
-    print(f"{'Fold':<8}{'MAE (g)':<12}{'RMSE (g)':<12}{'R²':<10}{'Acc ±5g (%)':<15}{'Acc ±10g (%)':<15}")
-    print("-" * 72)
+    has_intake = "intake_mae_pct" in df.columns
+    header = (
+        f"{'Fold':<8}{'MAE(g)':<10}{'RMSE(g)':<10}{'R²':<9}"
+        f"{'WAPE(%)':<10}{'Acc±5g':<10}{'Acc±10g':<10}"
+    )
+    if has_intake:
+        header += f"{'InMAE%':<10}{'In±10%':<10}"
+    print(header)
+    print("-" * 95)
 
-    for _, row in df.iterrows():
-        f_idx = int(row["fold"]) if "fold" in row else _ + 1
-        print(
+    for idx, row in df.iterrows():
+        f_idx = int(row["fold"]) if "fold" in row else idx + 1
+        line = (
             f"Fold {f_idx:<3} "
-            f"{row['mae']:<12.2f}"
-            f"{row['rmse']:<12.2f}"
-            f"{row['r2']:<10.4f}"
-            f"{row['acc_within_5g']:<15.1f}"
-            f"{row['acc_within_10g']:<15.1f}"
+            f"{row['mae']:<10.2f}"
+            f"{row['rmse']:<10.2f}"
+            f"{row['r2']:<9.4f}"
+            f"{row.get('wape', 0.0):<10.2f}"
+            f"{row['acc_within_5g']:<10.1f}"
+            f"{row['acc_within_10g']:<10.1f}"
         )
+        if has_intake:
+            line += f"{row['intake_mae_pct']:<10.2f}{row['intake_acc_within_10pct']:<10.1f}"
+        print(line)
 
-    print("-" * 72)
+    print("-" * 95)
     mean_series = df[metric_cols].mean()
-    std_series = df[metric_cols].std()
+    std_series = df[metric_cols].std(ddof=1) if len(df) > 1 else pd.Series(0.0, index=metric_cols)
 
-    print(
+    mean_line = (
         f"{'Mean':<8}"
-        f"{mean_series['mae']:<12.2f}"
-        f"{mean_series['rmse']:<12.2f}"
-        f"{mean_series['r2']:<10.4f}"
-        f"{mean_series['acc_within_5g']:<15.1f}"
-        f"{mean_series['acc_within_10g']:<15.1f}"
+        f"{mean_series['mae']:<10.2f}"
+        f"{mean_series['rmse']:<10.2f}"
+        f"{mean_series['r2']:<9.4f}"
+        f"{mean_series.get('wape', 0.0):<10.2f}"
+        f"{mean_series['acc_within_5g']:<10.1f}"
+        f"{mean_series['acc_within_10g']:<10.1f}"
     )
-    print(
+    std_line = (
         f"{'Std':<8}"
-        f"±{std_series['mae']:<11.2f}"
-        f"±{std_series['rmse']:<11.2f}"
-        f"±{std_series['r2']:<9.4f}"
-        f"±{std_series['acc_within_5g']:<14.1f}"
-        f"±{std_series['acc_within_10g']:<14.1f}"
+        f"±{std_series['mae']:<9.2f}"
+        f"±{std_series['rmse']:<9.2f}"
+        f"±{std_series['r2']:<8.4f}"
+        f"±{std_series.get('wape', 0.0):<9.2f}"
+        f"±{std_series['acc_within_5g']:<9.1f}"
+        f"±{std_series['acc_within_10g']:<9.1f}"
     )
-    print("=" * 72)
+    if has_intake:
+        mean_line += f"{mean_series['intake_mae_pct']:<10.2f}{mean_series['intake_acc_within_10pct']:<10.1f}"
+        std_line += f"±{std_series['intake_mae_pct']:<9.2f}±{std_series['intake_acc_within_10pct']:<9.1f}"
+    print(mean_line)
+    print(std_line)
+    print("=" * 95)
 
     # บันทึกเป็น CSV
     df.to_csv(RiceConfig.KFOLD_SUMMARY_CSV_PATH, index=False)
@@ -476,7 +582,7 @@ def evaluate_kfold_summary(fold_metrics_list):
     return summary_json
 
 
-def evaluate_ensemble(models, test_dataset, test_labels, test_paths=None):
+def evaluate_ensemble(models, test_dataset, test_labels, test_paths=None, initial_labels=None):
     """รวมพลังทำนาย (Ensemble Mean Prediction) จากทุก Fold บน Hold-out Test Set"""
     print("\n" + "=" * 60)
     print(f"เริ่มการทำ Ensemble Inference จากโมเดลทั้งหมด {len(models)} ตัว บน Test Set")
@@ -493,16 +599,12 @@ def evaluate_ensemble(models, test_dataset, test_labels, test_paths=None):
     actual = np.array(test_labels)
 
     # คำนวณ Metrics รวม
-    metrics = calculate_metrics(actual, ensemble_preds)
-    print("\nผลการประเมิน Ensemble (Model Averaging):")
-    print(f"  - Ensemble MAE  : {metrics['mae']:.2f} กรัม")
-    print(f"  - Ensemble RMSE : {metrics['rmse']:.2f}")
-    print(f"  - Ensemble R²   : {metrics['r2']:.4f}")
-    print(f"  - แม่นยำในกรอบ ±5g  : {metrics['acc_within_5g']:.1f} %")
-    print(f"  - แม่นยำในกรอบ ±10g : {metrics['acc_within_10g']:.1f} %")
+    metrics = calculate_metrics(actual, ensemble_preds, initial_labels=initial_labels)
+    print_metrics_summary(metrics, title="\nผลการประเมิน Ensemble (Model Averaging):")
 
-    # บันทึกกราฟและตาราง Ensemble
+    # บันทึกกราฟ ตาราง และสรุป JSON Ensemble
     try:
+        save_metrics_summary(metrics)
         plot_scatter_prediction(actual, ensemble_preds, save_path=RiceConfig.ENSEMBLE_SCATTER_PATH)
         plot_error_distribution(actual, ensemble_preds, save_path=RiceConfig.ENSEMBLE_ERROR_DIST_PATH)
         if test_paths is not None and len(test_paths) > 0:
@@ -512,8 +614,12 @@ def evaluate_ensemble(models, test_dataset, test_labels, test_paths=None):
             plot_visual_gallery(
                 test_paths, actual, ensemble_preds, n_samples=16, save_path=RiceConfig.VISUAL_GALLERY_PATH
             )
-        save_prediction_table(actual, ensemble_preds, save_path=RiceConfig.ENSEMBLE_PRED_CSV_PATH)
-        stratified_df = calculate_stratified_errors(actual, ensemble_preds)
+        save_prediction_table(
+            actual, ensemble_preds, initial_labels=initial_labels, save_path=RiceConfig.ENSEMBLE_PRED_CSV_PATH
+        )
+        stratified_df = calculate_stratified_errors(
+            actual, ensemble_preds, initial_labels=initial_labels
+        )
         plot_stratified_bars(stratified_df)
     except Exception as e:
         print(f"[Evaluate] คำเตือน: เกิดข้อผิดพลาดในการบันทึกผล Ensemble: {e}")
@@ -652,10 +758,18 @@ def save_training_summary(extra_info=None, txt_path=None, json_path=None):
         "FINAL EVALUATION METRICS (TEST SET ENSEMBLE)",
         "-" * 75,
         f"Ensemble MAE            : {info.get('ensemble_mae', 'N/A')} g",
-        f"Ensemble RMSE           : {info.get('ensemble_rmse', 'N/A')}",
+        f"Ensemble RMSE           : {info.get('ensemble_rmse', 'N/A')} g",
         f"Ensemble R² Score       : {info.get('ensemble_r2', 'N/A')}",
+        f"Ensemble MAPE           : {info.get('ensemble_mape', 'N/A')} %",
+        f"Ensemble WAPE           : {info.get('ensemble_wape', 'N/A')} %",
         f"Accuracy within ±5g     : {info.get('ensemble_acc_5g', 'N/A')} %",
         f"Accuracy within ±10g    : {info.get('ensemble_acc_10g', 'N/A')} %",
+        f"Accuracy within ±10%    : {info.get('ensemble_acc_10pct', 'N/A')} %",
+        f"Accuracy within ±15%    : {info.get('ensemble_acc_15pct', 'N/A')} %",
+        f"Intake MAE (%)          : {info.get('ensemble_intake_mae_pct', 'N/A')} %",
+        f"Intake Bias (%)         : {info.get('ensemble_intake_bias_pct', 'N/A')} %",
+        f"Intake Acc within ±10%  : {info.get('ensemble_intake_acc_10pct', 'N/A')} %",
+        f"Intake Acc within ±15%  : {info.get('ensemble_intake_acc_15pct', 'N/A')} %",
         "=" * 75,
     ]
 

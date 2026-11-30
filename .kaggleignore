@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+kaggle.json
+access_token
+.venv/
+__pycache__/
+*.pyc
+.git/
+wandb/
+data/
+datasets/
+*.keras
+*.pt
+*.pth
+*.onnx
+*.h5
