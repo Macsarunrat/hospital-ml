@@ -20,18 +20,18 @@
 | 7 | 2026-12-01 | `EfficientNetB1` | 5-Fold CV (Ensemble) | 5.99 | 7.72 | 0.9559 | 15.59% | 9.72% | 50.0% | 80.0% | 4.76% | +1.46% | 88.0% | 98.0% | `macsarun/hospital-ml-v2` (Mean CV MAE 6.89±0.96, WAPE 11.30%, `rice/output/efficientnetb1/`) |
 | 8 | 2026-12-01 | `EfficientNetV2B0` | 5-Fold CV (Ensemble) | 6.53 | 8.09 | 0.9516 | 16.34% | 10.59% | 46.0% | 78.0% | 5.27% | -0.88% | 84.0% | 100.0% | `macsarun/hospital-ml-v2` (Mean CV MAE 6.38±0.56, WAPE 10.49%, `rice/output/efficientnetv2b0/`) |
 | 9 | 2026-12-01 | `ResNet50V2` | 5-Fold CV (Ensemble) | 4.24 | 5.69 | 0.9761 | 9.55% | 6.87% | 68.0% | 90.0% | 3.38% | -1.07% | 96.0% | 100.0% | `macsarun/hospital-ml-v2` (Mean CV MAE 4.55±0.68, WAPE 7.50%, `rice/output/resnet50v2/`) |
-| 10 | 2026-12-01 | `ConvNeXtTiny` | 5-Fold CV | - | - | - | - | - | - | - | - | - | - | - | กำลังรัน (`macsarun/hospital-ml-v2`) |
+| 10 | 2026-12-01 | `ConvNeXtTiny` | 5-Fold CV (Ensemble) | 11.78 | 14.55 | 0.8436 | 32.24% | 19.10% | 24.0% | 46.0% | 9.50% | +5.29% | 64.0% | 82.0% | `macsarun/hospital-ml-v2` (Mean CV MAE 11.98±1.72, WAPE 19.72%, `rice/output/convnext_tiny/`) |
 
 ---
 
 ## 2. รายชื่อโมเดลที่รองรับใน `rice/src/models/`
 
-- [x] `EfficientNetB0` — เทรนครบ 5-Fold + Ensemble แล้ว (`rice/output/efficientnetb0/`, Intake Acc ±10% = 82.0%)
-- [x] `EfficientNetB1` — เทรนครบ 5-Fold + Ensemble แล้ว (`rice/output/efficientnetb1/`, Intake Acc ±10% = 88.0%)
-- [x] `EfficientNetV2B0` — เทรนครบ 5-Fold + Ensemble แล้ว (`rice/output/efficientnetv2b0/`, Intake Acc ±10% = 84.0%)
-- [x] `ResNet50V2` — เทรนครบ 5-Fold + Ensemble แล้ว (`rice/output/resnet50v2/`, MAE 4.24g, WAPE 6.87%, Intake MAE 3.38%)
-- [ ] `ConvNeXtTiny` — กำลังรันรอบที่ 10 (`macsarun/hospital-ml-v2`)
-- [x] `DenseNet121` — เทรนครบ 5-Fold + Ensemble แล้ว (`rice/output/densenet121/`, Intake Acc ±10% = 98.0%)
+- [x] `EfficientNetB0` — เทรนครบ 5-Fold + Ensemble แล้ว (`rice/output/efficientnetb0/`, MAE 8.46g, WAPE 13.72%, Intake Acc ±10% = 82.0%)
+- [x] `EfficientNetB1` — เทรนครบ 5-Fold + Ensemble แล้ว (`rice/output/efficientnetb1/`, MAE 5.99g, WAPE 9.72%, Intake Acc ±10% = 88.0%)
+- [x] `EfficientNetV2B0` — เทรนครบ 5-Fold + Ensemble แล้ว (`rice/output/efficientnetv2b0/`, MAE 6.53g, WAPE 10.59%, Intake Acc ±10% = 84.0%)
+- [x] `ResNet50V2` — เทรนครบ 5-Fold + Ensemble แล้ว (`rice/output/resnet50v2/`, **อันดับ 1**: MAE 4.24g, WAPE 6.87%, Intake MAE 3.38%, In±10% = 96.0%)
+- [x] `ConvNeXtTiny` — เทรนครบ 5-Fold + Ensemble แล้ว (`rice/output/convnext_tiny/`, MAE 11.78g, WAPE 19.10%, Intake Acc ±10% = 64.0%)
+- [x] `DenseNet121` — เทรนครบ 5-Fold + Ensemble แล้ว (`rice/output/densenet121/`, **อันดับ 2**: MAE 4.98g, WAPE 8.08%, Intake MAE 3.97%, In±10% = 98.0%)
 
 ---
 
