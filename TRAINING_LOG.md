@@ -17,15 +17,16 @@
 | 4 | 2026-09-21 | `DenseNet121` | 5-Fold CV | - | - | - | - | - | - | - | - | - | - | - | Kernel เดิม `hospital-ml-training` (commit `1997d13`, ยังไม่ได้นำผลมาใส่) |
 | 5 | 2026-11-30 | `DenseNet121` | 5-Fold CV (Ensemble) | 4.98 | 6.03 | 0.9732 | 11.59% | 8.08% | 58.0% | 88.0% | 3.97% | -1.91% | 98.0% | 100.0% | `macsarun/hospital-ml-v2` (Mean CV MAE 5.07±0.88, WAPE 8.34%, `rice/output/densenet121/`) |
 | 6 | 2026-11-30 | `EfficientNetB0` | 5-Fold CV (Ensemble) | 8.46 | 9.76 | 0.9296 | 21.25% | 13.72% | 32.0% | 62.0% | 6.83% | -1.83% | 82.0% | 98.0% | `macsarun/hospital-ml-v2` (Mean CV MAE 6.49±0.47, WAPE 10.68%, `rice/output/efficientnetb0/`) |
-| 7 | 2026-11-30 | `EfficientNetB1` | 5-Fold CV | - | - | - | - | - | - | - | - | - | - | - | กำลังรัน (`macsarun/hospital-ml-v2`) |
+| 7 | 2026-12-01 | `EfficientNetB1` | 5-Fold CV (Ensemble) | 5.99 | 7.72 | 0.9559 | 15.59% | 9.72% | 50.0% | 80.0% | 4.76% | +1.46% | 88.0% | 98.0% | `macsarun/hospital-ml-v2` (Mean CV MAE 6.89±0.96, WAPE 11.30%, `rice/output/efficientnetb1/`) |
+| 8 | 2026-12-01 | `EfficientNetV2B0` | 5-Fold CV | - | - | - | - | - | - | - | - | - | - | - | กำลังรัน (`macsarun/hospital-ml-v2`) |
 
 ---
 
 ## 2. รายชื่อโมเดลที่รองรับใน `rice/src/models/`
 
 - [x] `EfficientNetB0` — เทรนครบ 5-Fold + Ensemble แล้ว (`rice/output/efficientnetb0/`, Intake Acc ±10% = 82.0%)
-- [ ] `EfficientNetB1` — กำลังรันรอบที่ 7 (`macsarun/hospital-ml-v2`)
-- [ ] `EfficientNetV2B0`
+- [x] `EfficientNetB1` — เทรนครบ 5-Fold + Ensemble แล้ว (`rice/output/efficientnetb1/`, Intake Acc ±10% = 88.0%)
+- [ ] `EfficientNetV2B0` — กำลังรันรอบที่ 8 (`macsarun/hospital-ml-v2`)
 - [ ] `ResNet50V2` — มี commit เปลี่ยน config แล้ว (รอเติมผล)
 - [ ] `ConvNeXtTiny`
 - [x] `DenseNet121` — เทรนครบ 5-Fold + Ensemble แล้ว (`rice/output/densenet121/`, Intake Acc ±10% = 98.0%)
