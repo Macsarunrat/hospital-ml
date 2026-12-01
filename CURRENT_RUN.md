@@ -1,6 +1,6 @@
 # Current Run
 
 - **Task**: `rice`
-- **Model (Backbone)**: `ResNet50V2`
+- **Model (Backbone)**: `ConvNeXtTiny`
 - **Mode**: `5-Fold CV`
 - **Kaggle Kernel**: `macsarun/hospital-ml-v2`

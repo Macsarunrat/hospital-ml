@@ -19,7 +19,8 @@
 | 6 | 2026-11-30 | `EfficientNetB0` | 5-Fold CV (Ensemble) | 8.46 | 9.76 | 0.9296 | 21.25% | 13.72% | 32.0% | 62.0% | 6.83% | -1.83% | 82.0% | 98.0% | `macsarun/hospital-ml-v2` (Mean CV MAE 6.49±0.47, WAPE 10.68%, `rice/output/efficientnetb0/`) |
 | 7 | 2026-12-01 | `EfficientNetB1` | 5-Fold CV (Ensemble) | 5.99 | 7.72 | 0.9559 | 15.59% | 9.72% | 50.0% | 80.0% | 4.76% | +1.46% | 88.0% | 98.0% | `macsarun/hospital-ml-v2` (Mean CV MAE 6.89±0.96, WAPE 11.30%, `rice/output/efficientnetb1/`) |
 | 8 | 2026-12-01 | `EfficientNetV2B0` | 5-Fold CV (Ensemble) | 6.53 | 8.09 | 0.9516 | 16.34% | 10.59% | 46.0% | 78.0% | 5.27% | -0.88% | 84.0% | 100.0% | `macsarun/hospital-ml-v2` (Mean CV MAE 6.38±0.56, WAPE 10.49%, `rice/output/efficientnetv2b0/`) |
-| 9 | 2026-12-01 | `ResNet50V2` | 5-Fold CV | - | - | - | - | - | - | - | - | - | - | - | กำลังรัน (`macsarun/hospital-ml-v2`) |
+| 9 | 2026-12-01 | `ResNet50V2` | 5-Fold CV (Ensemble) | 4.24 | 5.69 | 0.9761 | 9.55% | 6.87% | 68.0% | 90.0% | 3.38% | -1.07% | 96.0% | 100.0% | `macsarun/hospital-ml-v2` (Mean CV MAE 4.55±0.68, WAPE 7.50%, `rice/output/resnet50v2/`) |
+| 10 | 2026-12-01 | `ConvNeXtTiny` | 5-Fold CV | - | - | - | - | - | - | - | - | - | - | - | กำลังรัน (`macsarun/hospital-ml-v2`) |
 
 ---
 
@@ -28,8 +29,8 @@
 - [x] `EfficientNetB0` — เทรนครบ 5-Fold + Ensemble แล้ว (`rice/output/efficientnetb0/`, Intake Acc ±10% = 82.0%)
 - [x] `EfficientNetB1` — เทรนครบ 5-Fold + Ensemble แล้ว (`rice/output/efficientnetb1/`, Intake Acc ±10% = 88.0%)
 - [x] `EfficientNetV2B0` — เทรนครบ 5-Fold + Ensemble แล้ว (`rice/output/efficientnetv2b0/`, Intake Acc ±10% = 84.0%)
-- [ ] `ResNet50V2` — กำลังรันรอบที่ 9 (`macsarun/hospital-ml-v2`)
-- [ ] `ConvNeXtTiny`
+- [x] `ResNet50V2` — เทรนครบ 5-Fold + Ensemble แล้ว (`rice/output/resnet50v2/`, MAE 4.24g, WAPE 6.87%, Intake MAE 3.38%)
+- [ ] `ConvNeXtTiny` — กำลังรันรอบที่ 10 (`macsarun/hospital-ml-v2`)
 - [x] `DenseNet121` — เทรนครบ 5-Fold + Ensemble แล้ว (`rice/output/densenet121/`, Intake Acc ±10% = 98.0%)
 
 ---
